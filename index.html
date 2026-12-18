@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>산타의 선물 배달 게임 - 크리스마스 축제 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="w-screen h-screen flex flex-col bg-slate-950">
+
+  <!-- 상단 모드 전환 네비게이션 -->
+  <header class="w-full px-3 sm:px-6 py-2.5 bg-slate-900/90 border-b border-white/10 flex items-center justify-between z-30 shrink-0">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl">🎅</span>
+      <h1 class="font-festive text-lg sm:text-xl text-amber-300 tracking-wide">산타의 선물 배달</h1>
+    </div>
+    <div class="flex items-center gap-2 bg-slate-800/80 p-1 rounded-2xl border border-white/10">
+      <button id="tab-rhythm" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-rose-600 text-white shadow-md">
+        🎵 1. 굴뚝 리듬
+      </button>
+      <button id="tab-slingshot" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white">
+        🎯 2. 선물 던지기
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 게임 캔버스 영역 -->
+  <main class="relative flex-1 w-full overflow-hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD: 모드 1 (징글벨 굴뚝 리듬) -->
+    <div id="hud-rhythm" class="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-20">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col min-w-[82px]">
+          <span class="text-[11px] text-amber-200/90 font-semibold">점수</span>
+          <span id="rhythm-score" class="font-festive text-xl sm:text-2xl text-white leading-none">0</span>
+        </div>
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col min-w-[74px]">
+          <span class="text-[11px] text-emerald-300 font-semibold">콤보</span>
+          <span id="rhythm-combo" class="font-festive text-xl sm:text-2xl text-emerald-300 leading-none">0</span>
+        </div>
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[82px]">
+          <span class="text-[11px] text-rose-200 font-semibold">하트</span>
+          <span id="rhythm-lives" class="text-lg sm:text-xl leading-none tracking-tight">❤️❤️❤️</span>
+        </div>
+      </div>
+
+      <div class="glass-panel px-4 py-2 rounded-2xl flex flex-col items-end">
+        <span id="rhythm-stage-badge" class="font-festive text-base sm:text-lg text-amber-300 leading-tight">STAGE 1</span>
+        <span id="rhythm-progress" class="text-xs text-slate-200 font-semibold">완주까지 1:30</span>
+      </div>
+    </div>
+
+    <!-- HUD: 모드 2 (산타의 선물 던지기) -->
+    <div id="hud-slingshot" class="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-20 hidden">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col min-w-[82px]">
+          <span class="text-[11px] text-amber-200/90 font-semibold">점수</span>
+          <span id="sling-score" class="font-festive text-xl sm:text-2xl text-white leading-none">0</span>
+        </div>
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col min-w-[74px]">
+          <span class="text-[11px] text-emerald-300 font-semibold">연속 골인</span>
+          <span id="sling-streak" class="font-festive text-xl sm:text-2xl text-emerald-300 leading-none">0</span>
+        </div>
+        <div class="glass-panel px-3.5 py-2 rounded-2xl flex flex-col items-center min-w-[78px]">
+          <span class="text-[11px] text-rose-200 font-semibold">남은 시간</span>
+          <span id="sling-time" class="font-festive text-xl sm:text-2xl text-amber-300 leading-none">60s</span>
+        </div>
+      </div>
+
+      <!-- 상단 중앙 공간에 큰 바람 정보 배지 (베테랑 모드에서만 표시) -->
+      <div id="wind-badge-container" class="glass-panel px-4 py-2 rounded-2xl flex items-center gap-2.5 border-sky-300/40 hidden">
+        <span id="wind-badge-arrow" class="text-xl font-black text-amber-300">➔</span>
+        <div class="flex flex-col leading-tight">
+          <span class="text-[10px] text-sky-200 font-bold">현재 바람</span>
+          <span id="wind-badge-text" class="font-festive text-lg text-white">0.0 m/s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 스테이지 업 중앙 배너 -->
+    <div id="stage-banner" class="pointer-events-none hidden absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 text-center">
+      <div class="glass-panel px-8 py-4 rounded-3xl border-2 border-amber-300/70">
+        <div id="stage-banner-title" class="font-festive text-4xl sm:text-5xl text-amber-300 drop-shadow">STAGE 1</div>
+        <div id="stage-banner-desc" class="text-sm sm:text-base text-white font-bold mt-1">쉬움 · 빰-빰-빰- 박자!</div>
+      </div>
+    </div>
+
+    <!-- 모드 1 하단 터치/클릭 투하 버튼 -->
+    <div id="rhythm-action-bar" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-20">
+      <button id="btn-drop-gift" class="btn-christmas font-festive text-xl sm:text-2xl px-10 py-3.5 rounded-full text-white flex items-center gap-2 cursor-pointer">
+        <span>🎁</span> <span>선물 투하! (SPACE)</span>
+      </button>
+    </div>
+
+    <!-- 시작 오버레이: 모드 1 -->
+    <div id="overlay-rhythm-start" class="absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-md w-full p-6 sm:p-8 rounded-3xl text-center border-2 border-rose-400/40">
+        <div class="text-5xl mb-2">🎵🎄🎁</div>
+        <h2 class="font-festive text-3xl sm:text-4xl text-amber-300 mb-2">징글벨 굴뚝 리듬</h2>
+        <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+          징글벨 멜로디와 박자에 맞춰 굴뚝이 <span class="text-amber-300 font-bold">황금 판정선</span>을 지날 때
+          <span class="text-rose-300 font-bold">SPACE</span> 또는 화면을 눌러 선물을 떨어뜨리세요!<br>
+          <span class="text-xs text-slate-300 mt-1 block">※ 3개 스테이지(약 1분 30초) + 선택 도전 4단계 · 하트 3개</span>
+        </p>
+        <button id="btn-rhythm-start" class="btn-christmas w-full font-festive text-2xl py-3.5 rounded-2xl text-white cursor-pointer">
+          🚀 출발하기!
+        </button>
+      </div>
+    </div>
+
+    <!-- 시작 오버레이: 모드 2 (신입 산타 / 베테랑 산타 선택) -->
+    <div id="overlay-slingshot-start" class="hidden absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="glass-panel max-w-lg w-full p-6 sm:p-8 rounded-3xl text-center border-2 border-emerald-400/40">
+        <div class="text-5xl mb-2">🎅🛷🎯</div>
+        <h2 class="font-festive text-3xl sm:text-4xl text-amber-300 mb-2">산타의 선물 던지기</h2>
+        <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+          썰매 근처를 뒤로 당겨(드래그) 굴뚝으로 선물을 던지세요!<br>
+          60초 동안 어느 산타로 도전할까요?
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-start-rookie" class="btn-christmas p-4 rounded-2xl text-white cursor-pointer flex flex-col items-center gap-1">
+            <span class="text-3xl">🧑‍🎄</span>
+            <span class="font-festive text-xl">신입 산타 (쉬움)</span>
+            <span class="text-xs text-rose-100">빨간 선물 · 바람 없음</span>
+          </button>
+          <button id="btn-start-veteran" class="btn-green p-4 rounded-2xl text-white cursor-pointer flex flex-col items-center gap-1">
+            <span class="text-3xl">🎅</span>
+            <span class="font-festive text-xl">베테랑 산타 (어려움)</span>
+            <span class="text-xs text-emerald-100">초록 선물 · 바람 적용 · 1.5배 점수!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4단계 도전 선택 -->
+    <div id="overlay-stage4" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 z-40">
+      <div class="glass-panel max-w-md w-full p-6 sm:p-8 rounded-3xl text-center border-2 border-rose-400/60">
+        <div class="text-5xl mb-2">🎄👹</div>
+        <h2 class="font-festive text-3xl sm:text-4xl text-amber-300 mb-2">3단계 완주!</h2>
+        <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-1">현재 점수 <span id="stage4-score" class="font-bold text-white">0</span></p>
+        <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+          <span class="text-rose-300 font-bold">4단계 (지옥)</span>에 도전할까요? 약 30초 · 하트 3개 새로 지급<br>
+          점선 없음 · 엇박 연타 · 연기 함정
+        </p>
+        <button id="btn-stage4-go" class="btn-christmas w-full font-festive text-2xl py-3.5 rounded-2xl text-white cursor-pointer mb-4">🔥 도전하기</button>
+        <button id="btn-stage4-stop" class="btn-green w-full font-festive text-xl py-3 rounded-2xl text-white cursor-pointer">🎄 여기서 끝내기</button>
+      </div>
+    </div>
+
+    <!-- 결과 오버레이 -->
+    <div id="overlay-result" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 z-40">
+      <div class="glass-panel max-w-md w-full p-6 sm:p-8 rounded-3xl text-center border-2 border-amber-300/50">
+        <div id="result-emoji" class="text-5xl mb-2">🎉</div>
+        <h2 id="result-title" class="font-festive text-3xl sm:text-4xl text-amber-300 mb-3">배달 완료!</h2>
+        <div class="grid grid-cols-2 gap-3 mb-6">
+          <div class="bg-slate-800/70 rounded-2xl p-3">
+            <div class="text-xs text-slate-300">최종 점수</div>
+            <div id="result-score" class="font-festive text-2xl sm:text-3xl text-white">0</div>
+          </div>
+          <div class="bg-slate-800/70 rounded-2xl p-3">
+            <div id="result-sub-label" class="text-xs text-slate-300">최대 콤보</div>
+            <div id="result-sub-val" class="font-festive text-2xl sm:text-3xl text-emerald-300">0</div>
+          </div>
+        </div>
+        <button id="btn-result-retry" class="btn-christmas w-full font-festive text-2xl py-3.5 rounded-2xl text-white cursor-pointer">
+          🔄 다시 도전하기
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
